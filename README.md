@@ -74,6 +74,43 @@ distrobox enter deckmind-dev -- bash -c "cd ~/Projects/deckmind && npm run tauri
 
 The distrobox needs `systemd-libs` (for libudev), `pipewire-alsa` (for mic capture), and standard Rust/Node toolchains.
 
+### NixOS
+
+The repository is a flake. Try the app with `nix run github:johnhenry/deckmind`, or get a shell with everything needed to build it with `nix develop`.
+
+The module installs DeckMind and adds a **DeckMind** session to the login screen. The session runs DeckMind alone, full screen in [gamescope](https://github.com/ValveSoftware/gamescope), the way SteamOS runs its game mode. To make it a separate entry in the boot menu, next to a normal desktop or Steam, use a specialisation:
+
+```nix
+{
+  inputs.deckmind.url = "github:johnhenry/deckmind";
+
+  outputs = { nixpkgs, deckmind, ... }: {
+    nixosConfigurations.deck = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [
+        ./configuration.nix
+        deckmind.nixosModules.default
+        ({ lib, ... }: {
+          programs.deckmind.enable = true;
+
+          specialisation.deckmind.configuration.services.displayManager = {
+            defaultSession = lib.mkForce "deckmind";
+            autoLogin = { enable = true; user = "me"; };
+          };
+        })
+      ];
+    };
+  };
+}
+```
+
+- The configuration needs a display manager (SDDM, GDM, ...).
+- Claude Code is not included: `claude` has to be on the user's PATH. `git` is used for the context of the actions, and `onboard` or Steam for the on-screen keyboard, when they are installed.
+- `DECKMIND_GAMESCOPE_ARGS` adds options for gamescope, for example `-W 1280 -H 800`.
+- The module turns on `hardware.steam-hardware`, so that the user at the machine can read the Steam Deck's controller.
+
+`nix flake check` builds the app and starts the session in a virtual machine.
+
 ## Usage
 
 ### Sessions
