@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=DeckMind
+Comment=Boot straight into DeckMind, full screen in gamescope
+Exec=@out@/bin/deckmind-session
+DesktopNames=gamescope
